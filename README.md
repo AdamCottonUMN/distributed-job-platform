@@ -12,7 +12,7 @@ A distributed asynchronous job processing platform built with Go, Redis Streams,
 | Database | PostgreSQL 16 |
 | Containers | Docker, multi-stage builds |
 | Orchestration | Kubernetes (Minikube / Kind) |
-| Autoscaling | KEDA — scales workers based on stream pending entry count |
+| Autoscaling | KEDA - scales workers based on stream pending entry count |
 | Observability | Prometheus + Grafana |
 
 ## How it works
