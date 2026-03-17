@@ -2,6 +2,8 @@
 
 A distributed asynchronous job processing platform built with Go, Redis Streams, and PostgreSQL. Clients submit jobs through a REST API, which are queued and picked up by a horizontally scalable worker pool. Includes full observability via Prometheus and Grafana, and automatic worker autoscaling via KEDA.
 
+![distributed-job-platform](newheader.png)
+
 ## Stack
 
 | Component | Technology |
