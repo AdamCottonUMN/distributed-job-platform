@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: job-platform-config
+  namespace: default
+  labels:
+    app.kubernetes.io/part-of: job-platform
+data:
+  # PostgreSQL connection params (non-sensitive)
+  POSTGRES_HOST: "postgres"
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: "jobsuser"
+  POSTGRES_DB: "jobsdb"
+
+  # Redis connection
+  REDIS_ADDR: "redis:6379"
+
+  # API server port
+  PORT: "8080"
+
+  # Number of concurrent job goroutines per worker pod
+  WORKER_CONCURRENCY: "2"

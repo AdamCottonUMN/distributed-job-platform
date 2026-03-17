@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+# Build context must be the repo root:
+#   docker build -t distributed-jobs-api:latest -f docker/Dockerfile.api .
+
+# ── Stage 1: Build ────────────────────────────────────────────────────────────
+FROM golang:1.22-alpine AS builder
+
+WORKDIR /build
+
+# Copy the API module files into the build context.
+COPY api/ .
+
+# go mod tidy downloads all dependencies and generates go.sum if absent.
+# CGO_ENABLED=0 produces a fully static binary (no glibc dependency).
+RUN go mod tidy && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -trimpath -ldflags="-s -w" -o /bin/api .
+
+# ── Stage 2: Minimal runtime image ───────────────────────────────────────────
+FROM alpine:3.19
+
+# ca-certificates: needed for any outbound TLS calls.
+# tzdata: needed for correct TIMESTAMPTZ handling in logs.
+RUN apk add --no-cache ca-certificates tzdata
+
+COPY --from=builder /bin/api /usr/local/bin/api
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/api"]

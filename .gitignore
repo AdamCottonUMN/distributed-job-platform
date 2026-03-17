@@ -1,0 +1,55 @@
+# ── Go ────────────────────────────────────────────────────────────────────────
+# Compiled binaries
+api/api
+worker/worker
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# Dependency vendor directories (we use go mod tidy in Docker instead)
+vendor/
+
+# ── Environment & Secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+*.env
+secrets.yml
+secrets.yaml
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# Docker override files for local customisation
+docker-compose.override.yml
+
+# ── Kubernetes ────────────────────────────────────────────────────────────────
+# Local kubeconfig overrides
+kubeconfig
+*.kubeconfig
+
+# ── IDE & Editor ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Project planning (internal only) ─────────────────────────────────────────
+PLAN.md
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Grafana & Prometheus local data ──────────────────────────────────────────
+# Persisted by Docker volumes — not source files
+monitoring/grafana/data/
+monitoring/prometheus/data/

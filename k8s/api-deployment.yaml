@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: default
+  labels:
+    app: api
+    app.kubernetes.io/part-of: job-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          # imagePullPolicy: Never uses the locally built image in Minikube's Docker daemon.
+          # Before applying: eval $(minikube docker-env)
+          #                  docker build -t distributed-jobs-api:latest -f docker/Dockerfile.api .
+          image: distributed-jobs-api:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          # Inject all non-sensitive config from ConfigMap
+          envFrom:
+            - configMapRef:
+                name: job-platform-config
+          # Inject the password from Secret separately (not in envFrom to be explicit)
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: job-platform-secrets
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            # Kubernetes only routes traffic to pods that pass this probe.
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+
+---
+# ── API Service (NodePort) ────────────────────────────────────────────────────
+# NodePort exposes the API on a port on every Minikube node.
+# Access via: minikube service api --url
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: default
+  labels:
+    app: api
+    app.kubernetes.io/part-of: job-platform
+spec:
+  selector:
+    app: api
+  type: NodePort
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      # nodePort: 30080   # uncomment to pin to a specific port (30000–32767)

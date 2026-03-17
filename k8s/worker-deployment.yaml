@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: default
+  labels:
+    app: worker
+    app.kubernetes.io/part-of: job-platform
+spec:
+  # Initial replica count. KEDA's ScaledObject (keda-scaledobject.yaml) will
+  # override this at runtime based on Redis Stream pending entry count.
+  # minReplicaCount / maxReplicaCount in the ScaledObject takes precedence.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+      # Prometheus pod annotations — used by Prometheus Kubernetes SD to
+      # discover and scrape every individual worker pod independently.
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9091"
+        prometheus.io/path: "/metrics"
+    spec:
+      # Allow in-flight jobs to finish before Kubernetes removes the pod.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: worker
+          # Build with: eval $(minikube docker-env)
+          #             docker build -t distributed-jobs-worker:latest -f docker/Dockerfile.worker .
+          image: distributed-jobs-worker:latest
+          imagePullPolicy: Never
+          ports:
+            - name: metrics
+              containerPort: 9091
+          envFrom:
+            - configMapRef:
+                name: job-platform-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: job-platform-secrets
+                  key: POSTGRES_PASSWORD
+            - name: METRICS_PORT
+              value: "9091"
+          # Workers are CPU-bound (fibonacci) — give them more CPU headroom than the API.
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "64Mi"
+            limits:
+              cpu: "1000m"
+              memory: "256Mi"

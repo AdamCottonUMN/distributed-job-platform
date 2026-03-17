@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# Build context must be the repo root:
+#   docker build -t distributed-jobs-worker:latest -f docker/Dockerfile.worker .
+
+# ── Stage 1: Build ────────────────────────────────────────────────────────────
+FROM golang:1.22-alpine AS builder
+
+WORKDIR /build
+
+COPY worker/ .
+
+RUN go mod tidy && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -trimpath -ldflags="-s -w" -o /bin/worker .
+
+# ── Stage 2: Minimal runtime image ───────────────────────────────────────────
+FROM alpine:3.19
+
+RUN apk add --no-cache ca-certificates tzdata
+
+COPY --from=builder /bin/worker /usr/local/bin/worker
+
+# Workers do not expose HTTP ports — they communicate via Redis and PostgreSQL.
+ENTRYPOINT ["/usr/local/bin/worker"]

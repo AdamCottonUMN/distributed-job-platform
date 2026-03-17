@@ -1,0 +1,59 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# KEDA ScaledObject — Auto-scale workers based on Redis Stream pending entries
+#
+# Prerequisites:
+#   kubectl apply --server-side \
+#     -f https://github.com/kedacore/keda/releases/download/v2.14.0/keda-2.14.0.yaml
+#
+# How it works:
+#   KEDA watches the 'workers' consumer group lag on the 'job_stream' Redis Stream.
+#   Every 15 seconds it calculates:
+#     desired_replicas = ceil(pending_entries / pendingEntriesCount)
+#   It then patches the worker Deployment's replica count.
+#
+#   Example: 40 pending jobs, pendingEntriesCount=5 → scale to 8 workers.
+#            Queue drains → scale back to minReplicaCount=1 after cooldown.
+# ─────────────────────────────────────────────────────────────────────────────
+
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker-scaler
+  namespace: default
+  labels:
+    app.kubernetes.io/part-of: job-platform
+spec:
+  scaleTargetRef:
+    # Must match the worker Deployment name exactly.
+    name: worker
+
+  # How often KEDA polls Redis for the pending entry count (seconds).
+  pollingInterval: 15
+
+  # How long KEDA waits (after queue drains) before scaling back down (seconds).
+  # Prevents thrashing when jobs arrive in short bursts.
+  cooldownPeriod: 30
+
+  # Floor: always keep at least one worker running so the group consumer
+  # stays registered and XAUTOCLAIM can reclaim abandoned messages.
+  minReplicaCount: 1
+
+  # Ceiling: prevents runaway scaling under a flood of jobs.
+  maxReplicaCount: 20
+
+  triggers:
+    - type: redis-streams
+      metadata:
+        # Redis address reachable from within the cluster.
+        address: redis.default.svc.cluster.local:6379
+
+        # Stream and consumer group to watch — must match the constants in
+        # worker/queue.go (StreamName and GroupName).
+        stream: job_stream
+        consumerGroup: workers
+
+        # Target number of pending entries per worker replica.
+        # KEDA scales to: ceil(total_pending / pendingEntriesCount)
+        # Lower value = more aggressive scale-out (lower latency, higher cost).
+        # Higher value = each worker absorbs more backlog before new pods start.
+        pendingEntriesCount: "5"

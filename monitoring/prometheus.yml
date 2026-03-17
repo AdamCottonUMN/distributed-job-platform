@@ -1,0 +1,26 @@
+global:
+  scrape_interval:     15s   # How often Prometheus scrapes targets
+  evaluation_interval: 15s   # How often rules are evaluated
+
+scrape_configs:
+
+  # ── API Service ──────────────────────────────────────────────────────────────
+  # Scrapes /metrics on port 8080 (same port as the REST API)
+  - job_name: 'api'
+    static_configs:
+      - targets: ['api:8080']
+    metrics_path: '/metrics'
+
+  # ── Worker Service ───────────────────────────────────────────────────────────
+  # Workers expose metrics on port 9091 (separate from any app port).
+  # In docker-compose with multiple replicas, Docker round-robins DNS to one
+  # instance. In Kubernetes, use pod annotations for per-pod scraping instead.
+  - job_name: 'worker'
+    static_configs:
+      - targets: ['worker:9091']
+    metrics_path: '/metrics'
+
+  # ── Prometheus self-monitoring ───────────────────────────────────────────────
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
