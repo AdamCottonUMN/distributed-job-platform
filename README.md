@@ -299,3 +299,9 @@ Query the database directly:
 docker-compose exec postgres psql -U jobsuser -d jobsdb -c \
   "SELECT status, count(*) FROM jobs GROUP BY status;"
 ```
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
